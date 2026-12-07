@@ -1,8 +1,10 @@
 import type {
   StatusResponse,
   SoundStatus,
-  SoundSchedule,
-  SoundSchedules,
+  SpeakerStatus,
+  SpeakerSettingsRequest,
+  SpeakerRoutines,
+  SpeakerRoutine,
   DeviceInfoResponse,
   SensorDataResponse,
   // EventsDataResponse,  // Disabled motion/sound activity
@@ -345,17 +347,100 @@ class ApiClient {
     });
   }
 
-  // Sound schedules: the bridge's settings, so they work with the camera
-  // offline. Saving replaces the camera's whole list.
-  async getSoundSchedules(babyUid: string): Promise<SoundSchedules> {
-    return this.request<SoundSchedules>(`/sound/${babyUid}/schedules`);
+  // The Nanit Sound + Light. Each action answers with the speaker's status.
+  async getSpeaker(): Promise<SpeakerStatus> {
+    return this.request<SpeakerStatus>('/speaker');
   }
 
-  async setSoundSchedules(babyUid: string, schedules: SoundSchedule[]): Promise<SoundSchedules> {
-    return this.request<SoundSchedules>(`/sound/${babyUid}/schedules`, {
-      method: 'PUT',
-      body: JSON.stringify({ schedules }),
+  // Asks the speaker for its state now
+  async refreshSpeaker(): Promise<SpeakerStatus> {
+    return this.request<SpeakerStatus>('/speaker/refresh', { method: 'POST' });
+  }
+
+  // volume: 0 up to the status's max_volume
+  async setSpeakerVolume(volume: number): Promise<SpeakerStatus> {
+    return this.request<SpeakerStatus>('/speaker/volume', {
+      method: 'POST',
+      body: JSON.stringify({ volume }),
     });
+  }
+
+  // The light's color as a hue and a saturation, each 0 to 1. Experimental:
+  // the speaker reports its color this way, but the command is unconfirmed.
+  async setSpeakerColor(hue: number, saturation: number): Promise<SpeakerStatus> {
+    return this.request<SpeakerStatus>('/speaker/color', {
+      method: 'POST',
+      body: JSON.stringify({ hue, saturation }),
+    });
+  }
+
+  // brightness: 0.01 to 1
+  async setSpeakerBrightness(brightness: number): Promise<SpeakerStatus> {
+    return this.request<SpeakerStatus>('/speaker/brightness', {
+      method: 'POST',
+      body: JSON.stringify({ brightness }),
+    });
+  }
+
+  // The light's own on/off, as the app's "no color" and color picker do:
+  // the master power and the sound are left alone
+  async setSpeakerLight(on: boolean): Promise<SpeakerStatus> {
+    return this.request<SpeakerStatus>('/speaker/light', {
+      method: 'POST',
+      body: JSON.stringify({ on }),
+    });
+  }
+
+  // The on/off the Nanit app's power button sends
+  async setSpeakerPower(on: boolean): Promise<SpeakerStatus> {
+    return this.request<SpeakerStatus>('/speaker/power', {
+      method: 'POST',
+      body: JSON.stringify({ on }),
+    });
+  }
+
+  // One of the speaker's own sounds, at a volume up to max_volume
+  async playSpeakerSound(name: string, volume: number): Promise<SpeakerStatus> {
+    return this.request<SpeakerStatus>('/speaker/play', {
+      method: 'POST',
+      body: JSON.stringify({ name, volume }),
+    });
+  }
+
+  // Stops the sound that is playing, as the Nanit app's "No sound" does: the
+  // light stays as it is.
+  async stopSpeaker(): Promise<SpeakerStatus> {
+    return this.request<SpeakerStatus>('/speaker/stop', { method: 'POST' });
+  }
+
+  // Which speaker the bridge answers. Leave a field out to keep it; the
+  // token goes in and never comes back.
+  async saveSpeakerSettings(settings: SpeakerSettingsRequest): Promise<SpeakerStatus> {
+    return this.request<SpeakerStatus>('/speaker/settings', {
+      method: 'PUT',
+      body: JSON.stringify(settings),
+    });
+  }
+
+  async forgetSpeaker(): Promise<SpeakerStatus> {
+    return this.request<SpeakerStatus>('/speaker/settings', { method: 'DELETE' });
+  }
+
+  // The speaker's own routines: it runs them by itself, on schedule
+  async getSpeakerRoutines(): Promise<SpeakerRoutines> {
+    return this.request<SpeakerRoutines>('/speaker/routines');
+  }
+
+  // Creates a routine (id null) or replaces the one with that id
+  async saveSpeakerRoutine(routine: SpeakerRoutine): Promise<SpeakerRoutines> {
+    return this.request<SpeakerRoutines>('/speaker/routines', {
+      method: 'PUT',
+      body: JSON.stringify(routine),
+    });
+  }
+
+  async deleteSpeakerRoutine(id: number): Promise<SpeakerRoutines> {
+    return this.request<SpeakerRoutines>(`/speaker/routines/${id}`, { method: 'DELETE' });
   }
 
   // Web Authentication

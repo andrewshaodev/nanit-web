@@ -12,7 +12,7 @@ It isn't affiliated with Nanit. It uses Nanit's unofficial, reverse-engineered A
 - **Passwords on everything that streams.** An optional dashboard password covers the dashboard, its live view and HLS; an optional stream password covers RTSP and RTMP.
 - **Readings.** Temperature, humidity, the camera's day/night mode, and night light state, updated live.
 - **Controls.** Night light (tap its reading to switch it), standby, and the camera's built-in sounds (White Noise, Birds, Waves, Wind) with play/stop, a timer and speaker volume.
-- **Sound schedules.** In Settings → Sound Schedules, play a sound between set times of day (white noise from 7:30 PM to 6:30 AM, say), on chosen days. The bridge runs them, so no dashboard needs to be open; only the stream server does, and the times are on its clock (set `TZ`). A sound stopped by hand stays stopped until the next start.
+- **Sound schedules.** In Settings → Sound Schedules, a Sound + Light speaker's own routines (see [Sound + Light](#sound--light)): a sound and light between set times of day, on chosen days, run by the speaker itself so nothing needs to be open. The camera sound schedules that used to be there are gone from the interface.
 - **Talk.** Hold to Talk plays your microphone through the camera's speaker, as the app's talk button does. The camera fetches the audio from the bridge's RTMP server (at `NANIT_RTMP_ADDR`), so it needs RTMP on, and the dashboard on https or localhost for the microphone. Talks end when you let go, and after 5 minutes at most.
 - **Snapshots.** `GET /api/snapshot/<baby_uid>` returns a JPEG of the camera now, taken from the stream and reused for 5 seconds, for Home Assistant's Still image URL. See [Camera](#camera).
 - **Device details.** Firmware, settings, and the camera's WiFi network, signal strength and channel.
@@ -63,6 +63,9 @@ Settings are environment variables, apart from the passwords and a viewer's stre
 | `NANIT_RTSP_ADDR` | `:8554` | Where the RTSP server listens. TCP only, so a container needs just this one port |
 | `NANIT_HTTP_PORT` | `8080` | Dashboard and API port |
 | `NANIT_ALLOWED_ORIGINS` | *(none)* | Comma separated addresses, like `https://nanit.example.com`, that may make changes through the API besides the address a request was sent to. Only needed behind a reverse proxy that changes the host name. See [Requests from other sites](#requests-from-other-sites) |
+| `NANIT_SPEAKER_ADDR` | *(off)* | Turns on [Sound + Light](#sound--light) control: the `host:port` (or `:port`) a Nanit Sound + Light connects to. There is no default |
+| `NANIT_SPEAKER_MAX_VOLUME` | `0.5` | The loudest volume the dashboard can set on the speaker, from 0 to 1 |
+| `NANIT_SPEAKER_TRACE` | `false` | Log every frame to and from the speaker, as hex, to see what it does. For debugging; the token is never in a frame |
 | `NANIT_WEB_DIR` | `web` | The built dashboard, relative to the working directory (`/app/web` in the image) |
 | `NANIT_DATA_DIR` | `/data` | Where the session, history database and other files are kept |
 | `NANIT_SESSION_FILE` | `session.json` in the data dir | Saved Nanit session (contains tokens, so keep it private) |
@@ -130,6 +133,19 @@ NANIT_ALLOWED_ORIGINS=https://nanit.example.com
 ```
 
 This stops other sites' pages, not other people on your network: without a dashboard password, anyone who can reach the port can still use the API.
+
+### Sound + Light
+
+A Nanit Sound + Light speaker can be controlled from a **Sound + Light** card on the dashboard, under the cameras (it can be collapsed and moved up and down like a camera, and it also shows when no camera is set up, since the speaker doesn't use the Nanit account): the master power (the one switch the light and the sound both depend on; Play turns it on for you), its light (its own on/off inside the power, as the app's "no color"), color (three bars, one each for hue, saturation and brightness, each drawn as what it does, and a **Default** button that sets a chosen hue, saturation and brightness (35°, 88% and 75%, defined in `frontend/src/lib/color.ts`); hue and saturation are experimental: sent the way the speaker reports them, which hasn't been confirmed against the Nanit app), volume, and playing one of its sounds. Unlike the camera, the speaker has no address you can connect to: it dials out to Nanit's cloud and waits for commands. So this is the server it dials, which takes it **off Nanit's cloud for as long as it points here**: the Nanit app can no longer see or control it.
+
+1. Set `NANIT_SPEAKER_ADDR` to where the bridge should accept the speaker, such as `:8443`. Nothing is listening for one until you do.
+2. Make the name `remote.nanit.com` lead to the bridge, for the speaker only (a DNS override). The speaker connects to **port 443** whatever the name points at, so something has to forward 443 to `NANIT_SPEAKER_ADDR`. The speaker sends no SNI, so a proxy can't route it by host name: use a dedicated address or a rule on the speaker's address.
+3. In **Sound + Light → Connection**, enter the speaker's serial number (it is in its connect path, `/speakers/<serial>/connect`) and its token. The token is kept on the bridge in the data folder and never shown again.
+4. Power-cycle the speaker. It connects within a minute or so and the page says **Connected**.
+
+The bridge answers only that serial with that token, over a certificate it makes for itself (the speaker doesn't check it). The volume is limited to `NANIT_SPEAKER_MAX_VOLUME` (half by default), and a louder request is refused. While a sound plays, **Play** becomes **Stop**. Play does what the Nanit app does when a sound is chosen (set the volume, select the sound, then a short follow-up), so the sound keeps playing until it is stopped. Stop picks the app's "No sound", which ends the sound and leaves the light as it is. The speaker doesn't say whether a sound is playing, so the page goes by what it started: a sound that ends by itself, or is stopped with the speaker's own buttons, still shows as playing until Stop is pressed. The page waits a couple of seconds after Stop ("Stopping…") before offering Play again.
+
+**Routines.** Settings → Sound Schedules lists the speaker's own routines and edits them the way the Nanit app does: a name, a start time and optional end time, the days, a light (off, default color, or a color and brightness) and a sound with a volume. The speaker keeps and runs them itself, so they keep working with the bridge off or this page closed; the bridge only reads, creates, replaces and deletes them (`GET`/`PUT /api/speaker/routines`, `DELETE /api/speaker/routines/{id}`). A routine with no sound stops one that is playing, and starting a routine turns the speaker on, as it does from the app. Volumes are held to the same limit as Play. A new routine starts as Brown Noise at 30% from 8 PM until 7 AM, every day, with the light off, ready to adjust and save.
 
 ### Sign in with SSO
 

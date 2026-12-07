@@ -42,6 +42,21 @@ Then open `http://<host>:8080` and sign in to Nanit. The session is kept in `./d
 
 To publish a port on one interface only, prefix it with the address, e.g. `"192.168.1.100:8554:8554"`.
 
+## A Nanit Sound + Light
+
+To control a Sound + Light speaker (see the [README](../README.md#sound--light)), turn the listener on and publish its port:
+
+```yaml
+    ports:
+      - "8443:8443"   # the speaker connects here (see below)
+    environment:
+      NANIT_SPEAKER_ADDR: ":8443"   # inside the container; there is no default
+```
+
+The speaker dials `remote.nanit.com` on **port 443**, sends no hostname, and doesn't check the certificate. So the name has to lead, for the speaker only (a DNS override), to an address that forwards port 443 to this port. A host whose port 443 is already taken (by a reverse proxy, say) can't just publish 443: use another address for the container, or forward only the speaker's traffic. The speaker must be able to reach that address (a firewall between its network and the container's must allow it).
+
+Keep `./data` mounted: the speaker's serial and token (`speaker.json`), and the certificate the bridge makes for it all live there. The speaker's routines are kept and run by the speaker itself, so they don't depend on the container's clock or time zone.
+
 ## A second instance as a viewer
 
 A second instance (a test copy on another machine, say) leaves out `NANIT_STREAM_SERVER`, so it never asks the cameras to stream. It needs its own data folder, and `NANIT_RTMP_ADDR` is just the host shown in its own links (`localhost:1935` is fine). Then, in its dashboard under **Settings → Streaming → Stream server**, enter the stream server's host, RTSP port (8554) and, if the server's stream password is on, its key.

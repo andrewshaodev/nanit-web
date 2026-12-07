@@ -20,6 +20,7 @@ import (
 	"github.com/andrewshaodev/nanit-web/pkg/session"
 	"github.com/andrewshaodev/nanit-web/pkg/snapshot"
 	"github.com/andrewshaodev/nanit-web/pkg/soundschedule"
+	"github.com/andrewshaodev/nanit-web/pkg/speaker"
 	"github.com/andrewshaodev/nanit-web/pkg/streamauth"
 	"github.com/andrewshaodev/nanit-web/pkg/streaming"
 	"github.com/andrewshaodev/nanit-web/pkg/streamsource"
@@ -54,7 +55,10 @@ type App struct {
 	// SSO - signing in to the dashboard through an OpenID Connect provider
 	SSO *oidcauth.SSO
 	// Frigate - crying spells from Frigate; nil without it
-	Frigate     *frigate.Service
+	Frigate *frigate.Service
+	// Speaker - the Nanit Sound + Light that dials into the bridge; nil when
+	// NANIT_SPEAKER_ADDR isn't set
+	Speaker     *speaker.Service
 	WebAuth     *webauth.WebAuth
 	Cameras     *camera.Registry
 	mainContext utils.GracefulContext // Store main application context
@@ -110,6 +114,19 @@ func NewApp(opts Opts) (*App, error) {
 
 	if opts.MQTT != nil {
 		instance.MQTTConnection = mqtt.NewConnection(*opts.MQTT)
+	}
+
+	// The speaker's serial and token are set in the dashboard and kept in the
+	// data folder, with the certificate it is served under
+	if opts.Speaker != nil {
+		base := opts.DataDirectories.BaseDir
+		instance.Speaker = speaker.New(speaker.OpenStore(filepath.Join(base, "speaker.json")), speaker.Options{
+			ListenAddr: opts.Speaker.ListenAddr,
+			CertFile:   filepath.Join(base, "speaker.crt"),
+			KeyFile:    filepath.Join(base, "speaker.key"),
+			MaxVolume:  opts.Speaker.MaxVolume,
+			Trace:      opts.Speaker.Trace,
+		})
 	}
 
 	cameraOpts := camera.Options{StreamServer: opts.StreamServer, EventPolling: camera.EventPollingOptions{
@@ -185,6 +202,18 @@ func (app *App) Run(ctx utils.GracefulContext) {
 		}
 
 		servicesCtx.RunAsChild(app.serveHTTP)
+
+		// Independent of signing in to Nanit: the speaker doesn't use that
+		// account. A failure (the port is taken) is shown in the dashboard and
+		// logged, and doesn't stop the cameras.
+		if app.Speaker != nil {
+			servicesCtx.RunAsChild(func(ctx utils.GracefulContext) {
+				if err := app.Speaker.Serve(ctx); err != nil {
+					log.Error().Err(err).Str("addr", app.Opts.Speaker.ListenAddr).
+						Msg("The speaker server isn't running, so no Sound + Light can connect")
+				}
+			})
+		}
 
 		if app.hasSavedSession() {
 			app.startServices(servicesCtx, app.SessionStore.Babies())

@@ -31,7 +31,23 @@ type Opts struct {
 	History      HistoryOpts
 	// Frigate - where crying spells come from; nil without Frigate
 	Frigate *frigate.Opts
+	// Speaker - where a Nanit Sound + Light connects to; nil when the bridge
+	// isn't listening for one
+	Speaker *SpeakerOpts
 	WebAuth WebAuthOpts
+}
+
+// SpeakerOpts - the server a Nanit Sound + Light dials into
+type SpeakerOpts struct {
+	// ListenAddr - host:port to accept the speaker on. It has no default: the
+	// speaker dials port 443 on whatever its name resolves to, so this is
+	// usually behind something that forwards 443 here.
+	ListenAddr string
+	// MaxVolume - the loudest volume the dashboard can set, 0 to 1; 0 means
+	// the speaker package's default (half)
+	MaxVolume float32
+	// Trace - log every frame to and from the speaker, to see what it does
+	Trace bool
 }
 
 // NanitCredentials - user credentials for Nanit account

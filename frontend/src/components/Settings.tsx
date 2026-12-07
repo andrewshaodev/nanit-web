@@ -3,17 +3,21 @@ import { CalendarClock, Camera, CircleAlert, CircleCheck, Radio, ShieldCheck } f
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { api } from '@/lib/api';
 import { useStatus } from '@/hooks/useStatus';
+import { useSpeaker } from '@/hooks/useSpeaker';
 import SettingsTabs, { SettingsTab } from '@/components/settings/SettingsTabs';
 import DashboardLogin from '@/components/DashboardLogin';
 import AuthenticationSettings from '@/components/settings/AuthenticationSettings';
 import DeviceSettings from '@/components/settings/DeviceSettings';
 import StreamingSettings from '@/components/settings/StreamingSettings';
-import SoundScheduleSettings from '@/components/settings/SoundScheduleSettings';
+import SpeakerRoutines from '@/components/speaker/SpeakerRoutines';
 import type { AuthStatusResponse, WebAuthStatusResponse } from '@/types/api';
 
 
 export default function Settings() {
   const { babies } = useStatus();
+  // The schedules are the speaker's own routines, so they're here only when
+  // the bridge listens for a speaker
+  const { speaker } = useSpeaker();
   const [authStatus, setAuthStatus] = useState<WebAuthStatusResponse | null>(null);
   const [nanitAuthStatus, setNanitAuthStatus] = useState<AuthStatusResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -156,8 +160,8 @@ export default function Settings() {
       label: 'Sound Schedules',
       shortLabel: 'Schedules',
       icon: CalendarClock,
-      content: <SoundScheduleSettings babies={babies} />,
-      disabled: babies.length === 0,
+      content: <SpeakerRoutines />,
+      disabled: !speaker?.enabled,
     },
   ];
 

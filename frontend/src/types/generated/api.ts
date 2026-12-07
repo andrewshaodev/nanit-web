@@ -4,6 +4,171 @@ import type * as history from "./history";
 import type * as streaming from "./streaming";
 
 //////////
+// source: speaker.go
+
+/**
+ * SpeakerStatus - GET /api/speaker, and what every speaker action answers
+ * with: whether a Nanit Sound + Light is set up and connected, and what it
+ * last reported. Enabled is false when the bridge isn't listening for a
+ * speaker at all (NANIT_SPEAKER_ADDR is unset); the rest is then empty.
+ */
+export interface SpeakerStatus {
+  enabled: boolean;
+  /**
+   * Configured - a serial and token are set
+   */
+  configured: boolean;
+  /**
+   * Serial - the speaker answered; the token is never sent back
+   */
+  serial: string;
+  token_set: boolean;
+  connected: boolean;
+  /**
+   * Error - why the bridge can't accept the speaker, such as a port that
+   * is already taken; "" when it is listening
+   */
+  error: string;
+  /**
+   * MaxVolume - the loudest volume that can be set (0 to 1)
+   */
+  max_volume: number /* float32 */;
+  /**
+   * What the speaker last reported; null for what it hasn't
+   * PowerOn - the speaker's master on/off, which the light and the sound
+   * both depend on. LightOn - the light is lit: the master power is on and
+   * the light hasn't been given "no color". Null while either is unknown.
+   */
+  power_on?: boolean | null;
+  light_on?: boolean | null;
+  brightness?: number | null;
+  volume?: number | null;
+  /**
+   * Hue and Saturation - the light's color as the speaker reports it, each 0
+   * to 1 (a warm amber is about 0.11 and 0.84); null until it has reported
+   */
+  hue?: number | null;
+  saturation?: number | null;
+  /**
+   * Sound - the selected sound, not necessarily playing
+   */
+  sound: string;
+  /**
+   * Sounds - the sounds it offers
+   */
+  sounds: string[];
+  /**
+   * Playing - the sound the bridge started and hasn't stopped since, or "".
+   * The speaker doesn't say whether a sound is playing, so this is what the
+   * bridge last did: a sound that ends by itself still shows here.
+   */
+  playing: string;
+  /**
+   * UpdatedAt - Unix seconds of the last report; null if none yet
+   */
+  updated_at?: number | null;
+}
+/**
+ * SpeakerSettingsRequest - PUT /api/speaker/settings. A field left out is
+ * left as it is.
+ */
+export interface SpeakerSettingsRequest {
+  serial?: string | null;
+  token?: string | null;
+}
+/**
+ * SpeakerVolumeRequest - POST /api/speaker/volume, 0 up to max_volume
+ */
+export interface SpeakerVolumeRequest {
+  volume?: number;
+}
+/**
+ * SpeakerBrightnessRequest - POST /api/speaker/brightness, 0.01 to 1
+ */
+export interface SpeakerBrightnessRequest {
+  brightness?: number;
+}
+/**
+ * SpeakerPowerRequest - POST /api/speaker/power: the speaker's master on/off,
+ * the one its own power button and the app's flip
+ */
+export interface SpeakerPowerRequest {
+  on?: boolean;
+}
+/**
+ * SpeakerColorRequest - POST /api/speaker/color: the light's color as a hue
+ * and a saturation, each 0 to 1. Experimental: the speaker reports its color
+ * this way, but a capture of the app setting it has not been seen.
+ */
+export interface SpeakerColorRequest {
+  hue?: number;
+  saturation?: number;
+}
+/**
+ * SpeakerPlayRequest - POST /api/speaker/play: one of the speaker's sounds,
+ * at a volume up to max_volume
+ */
+export interface SpeakerPlayRequest {
+  name: string;
+  volume?: number;
+}
+/**
+ * SpeakerRoutine - one of the speaker's own routines. The speaker keeps and
+ * runs these itself, so they work with the bridge off. id is null for a
+ * routine that doesn't exist yet.
+ */
+export interface SpeakerRoutine {
+  id?: number | null;
+  name: string;
+  enabled: boolean;
+  /**
+   * Light - "off", "default" (on, in its default color) or "color" (on, in
+   * hue and saturation, each 0 to 1)
+   */
+  light: string;
+  hue: number /* float32 */;
+  saturation: number /* float32 */;
+  brightness: number /* float32 */;
+  /**
+   * Sound - one of the speaker's sounds; empty plays none, which also stops
+   * one that is playing
+   */
+  sound: string;
+  volume: number /* float32 */;
+  /**
+   * Start - "HH:MM", 24-hour
+   */
+  start: string;
+  /**
+   * Days - seven flags, Monday first (the speaker's own order)
+   */
+  days: boolean[];
+  /**
+   * EndEnabled - the routine ends at End; otherwise it lasts until the
+   * speaker is turned off. End - "HH:MM", kept even when it's off.
+   */
+  end_enabled: boolean;
+  end: string;
+}
+/**
+ * SpeakerRoutines - GET /api/speaker/routines, and what saving or deleting
+ * one answers with. Loaded is false until the speaker has sent its list,
+ * which it does shortly after it connects.
+ */
+export interface SpeakerRoutines {
+  loaded: boolean;
+  routines: SpeakerRoutine[];
+}
+/**
+ * SpeakerLightRequest - POST /api/speaker/light: the light's own on/off, the
+ * app's "no color" and color picker, leaving the master power and the sound
+ * alone. On puts the light's last color back.
+ */
+export interface SpeakerLightRequest {
+  on?: boolean;
+}
+
+//////////
 // source: types.go
 /*
 Package apitypes - the JSON the HTTP API sends and accepts. The

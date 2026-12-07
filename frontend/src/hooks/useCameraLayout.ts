@@ -2,11 +2,17 @@ import { useCallback, useEffect, useState } from 'react'
 import type { Baby } from '@/types/api'
 
 // Per-browser dashboard layout: the order cameras are shown in, and which
-// ones are collapsed to their header. Cameras are identified by baby uid.
+// ones are collapsed to their header. Cameras are identified by baby uid. The
+// Sound + Light card is one more item in the same list, under SPEAKER_ID;
+// speakerAt is its place among everything shown (after the cameras until it
+// is moved).
 interface CameraLayout {
   order: string[]
   collapsed: string[]
+  speakerAt?: number
 }
+
+export const SPEAKER_ID = 'speaker'
 
 const STORAGE_KEY = 'cameraLayout'
 const CHANGED_EVENT = 'cameraLayoutChanged'
@@ -17,6 +23,7 @@ function load(): CameraLayout {
     return {
       order: Array.isArray(parsed.order) ? parsed.order.filter((uid: unknown) => typeof uid === 'string') : [],
       collapsed: Array.isArray(parsed.collapsed) ? parsed.collapsed.filter((uid: unknown) => typeof uid === 'string') : [],
+      speakerAt: Number.isInteger(parsed.speakerAt) && parsed.speakerAt >= 0 ? parsed.speakerAt : undefined,
     }
   } catch {
     // Private windows and blocked storage throw; fall back to Nanit's order
@@ -76,6 +83,17 @@ export function useCameraLayout() {
       .map(({ baby }) => baby)
   }, [layout.order])
 
+  // Everything on the dashboard, in the order shown: the cameras as sortBabies
+  // has them, and the Sound + Light where it was put
+  const arrange = useCallback((babies: Baby[], withSpeaker: boolean): string[] => {
+    const ids = sortBabies(babies).map((baby) => baby.uid)
+    if (withSpeaker) {
+      const at = Math.min(layout.speakerAt ?? ids.length, ids.length)
+      ids.splice(at, 0, SPEAKER_ID)
+    }
+    return ids
+  }, [sortBabies, layout.speakerAt])
+
   const isCollapsed = useCallback((uid: string) => layout.collapsed.includes(uid), [layout.collapsed])
 
   const toggleCollapsed = useCallback((uid: string) => {
@@ -85,16 +103,18 @@ export function useCameraLayout() {
     update({ ...layout, collapsed })
   }, [layout, update])
 
-  // Moves a camera one place within the list as currently shown
-  const move = useCallback((sorted: Baby[], uid: string, direction: -1 | 1) => {
-    const order = sorted.map((baby) => baby.uid)
-    const from = order.indexOf(uid)
+  // Moves one item a place within the list as shown (cameras and the Sound +
+  // Light alike), and saves the cameras' order and where the speaker sits
+  const moveItem = useCallback((shown: string[], id: string, direction: -1 | 1) => {
+    const from = shown.indexOf(id)
     const to = from + direction
-    if (from === -1 || to < 0 || to >= order.length) return
+    if (from === -1 || to < 0 || to >= shown.length) return
 
-    ;[order[from], order[to]] = [order[to], order[from]]
-    update({ ...layout, order })
+    const next = [...shown]
+    ;[next[from], next[to]] = [next[to], next[from]]
+    const speakerAt = next.includes(SPEAKER_ID) ? next.indexOf(SPEAKER_ID) : layout.speakerAt
+    update({ ...layout, order: next.filter((x) => x !== SPEAKER_ID), speakerAt })
   }, [layout, update])
 
-  return { sortBabies, isCollapsed, toggleCollapsed, move }
+  return { sortBabies, arrange, isCollapsed, toggleCollapsed, moveItem }
 }

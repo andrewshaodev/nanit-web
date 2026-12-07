@@ -8,6 +8,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"syscall"
 	"time"
 
@@ -131,6 +132,25 @@ func main() {
 			Username:    utils.EnvVarStr("NANIT_MQTT_USERNAME", ""),
 			Password:    utils.EnvVarStr("NANIT_MQTT_PASSWORD", ""),
 			TopicPrefix: utils.EnvVarStr("NANIT_MQTT_PREFIX", "nanit"),
+		}
+	}
+
+	// A Nanit Sound + Light dials into this, so the bridge can control it
+	if addr := utils.EnvVarStr("NANIT_SPEAKER_ADDR", ""); addr != "" {
+		if _, _, err := net.SplitHostPort(addr); err != nil {
+			log.Error().Str("value", addr).Msg("Invalid NANIT_SPEAKER_ADDR. Expected 'host:port' or ':port' (e.g., ':8443')")
+			os.Exit(1)
+		}
+		maxVolume, err := strconv.ParseFloat(utils.EnvVarStr("NANIT_SPEAKER_MAX_VOLUME", "0"), 32)
+		if err != nil || maxVolume < 0 || maxVolume > 1 {
+			log.Error().Msg("Invalid NANIT_SPEAKER_MAX_VOLUME. Expected a number from 0 to 1 (default 0.5)")
+			os.Exit(1)
+		}
+		opts.Speaker = &app.SpeakerOpts{
+			ListenAddr: addr,
+			MaxVolume:  float32(maxVolume),
+			// Every frame to and from the speaker, for seeing what it does
+			Trace: utils.EnvVarBool("NANIT_SPEAKER_TRACE", false),
 		}
 	}
 

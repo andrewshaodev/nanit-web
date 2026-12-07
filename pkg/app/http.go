@@ -67,7 +67,7 @@ func (app *App) apiServer(stopping <-chan struct{}) *httpapi.Server {
 		config.RTSPEnabled = true
 		config.RTSPPublicAddr = app.Opts.RTSP.PublicAddr
 	}
-	return &httpapi.Server{
+	server := &httpapi.Server{
 		Config:         config,
 		Sessions:       app.SessionStore,
 		State:          app.BabyStateManager,
@@ -88,4 +88,9 @@ func (app *App) apiServer(stopping <-chan struct{}) *httpapi.Server {
 		StartedAt:      app.startedAt,
 		Stopping:       stopping,
 	}
+	// Only when there is one: a nil *speaker.Service in the interface isn't nil
+	if app.Speaker != nil {
+		server.Speaker = app.Speaker
+	}
+	return server
 }

@@ -84,6 +84,9 @@ type Server struct {
 	History      *history.Tracker
 	// Frigate - crying spells and their recordings; nil without Frigate
 	Frigate *frigate.Service
+	// Speaker - the Nanit Sound + Light; nil when the bridge isn't listening
+	// for one (NANIT_SPEAKER_ADDR is unset)
+	Speaker SpeakerService
 	WebAuth *webauth.WebAuth
 	// SSO - signing in through an OpenID Connect provider
 	SSO   *oidcauth.SSO
@@ -153,6 +156,21 @@ func (s *Server) Handler() http.Handler {
 	api.HandleFunc("GET /api/history/summary/{uid}", s.withBaby(s.withHistory(s.handleHistorySummary)))
 	api.HandleFunc("GET /api/history/day-night/{uid}", s.withBaby(s.withHistory(s.handleHistoryDayNight)))
 	api.HandleFunc("DELETE /api/history/reset/{uid}", s.withBaby(s.withHistory(s.handleHistoryReset)))
+
+	api.HandleFunc("GET /api/speaker", s.handleSpeakerGet)
+	api.HandleFunc("PUT /api/speaker/settings", s.withSpeaker(s.handleSpeakerSettingsSet))
+	api.HandleFunc("DELETE /api/speaker/settings", s.withSpeaker(s.handleSpeakerSettingsClear))
+	api.HandleFunc("POST /api/speaker/refresh", s.withSpeaker(s.handleSpeakerRefresh))
+	api.HandleFunc("POST /api/speaker/volume", s.withSpeaker(s.handleSpeakerVolume))
+	api.HandleFunc("POST /api/speaker/brightness", s.withSpeaker(s.handleSpeakerBrightness))
+	api.HandleFunc("POST /api/speaker/color", s.withSpeaker(s.handleSpeakerColor))
+	api.HandleFunc("POST /api/speaker/light", s.withSpeaker(s.handleSpeakerLight))
+	api.HandleFunc("POST /api/speaker/power", s.withSpeaker(s.handleSpeakerPower))
+	api.HandleFunc("POST /api/speaker/play", s.withSpeaker(s.handleSpeakerPlay))
+	api.HandleFunc("GET /api/speaker/routines", s.withSpeaker(s.handleSpeakerRoutinesGet))
+	api.HandleFunc("PUT /api/speaker/routines", s.withSpeaker(s.handleSpeakerRoutineSave))
+	api.HandleFunc("DELETE /api/speaker/routines/{id}", s.withSpeaker(s.handleSpeakerRoutineDelete))
+	api.HandleFunc("POST /api/speaker/stop", s.withSpeaker(s.handleSpeakerStop))
 
 	api.HandleFunc("GET /api/cries/{uid}", s.withBaby(s.handleCries))
 	api.HandleFunc("GET /api/cries/{uid}/{review}/vod/{until}/{file}", s.withBaby(s.handleCryVOD))
