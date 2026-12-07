@@ -294,13 +294,11 @@ class ApiClient {
     return `rtsp://${credentials}${host}:8554/local/${babyUid}`;
   }
 
-  // A still picture, for Home Assistant's Still image URL: the stream
-  // password's key opens it without a dashboard session
-  getSnapshotUrl(babyUid: string, streamingInfo?: StreamingInfoResponse): string {
+  // A still picture, for Home Assistant's Still image URL. The stream
+  // password's key opens it, as basic auth's password or ?key=.
+  getSnapshotUrl(babyUid: string): string {
     const origin = typeof window !== 'undefined' ? window.location.origin : 'http://localhost:8080';
-    const password = streamingInfo?.password;
-    const key = password?.enabled && password.key ? `?key=${password.key}` : '';
-    return `${origin}/api/snapshot/${babyUid}${key}`;
+    return `${origin}/api/snapshot/${babyUid}`;
   }
 
   getHLSUrl(babyUid: string): string {

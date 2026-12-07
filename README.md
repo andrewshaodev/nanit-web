@@ -104,7 +104,7 @@ If two instances are set as the stream server by mistake, the server notices its
 There are two, for two kinds of access. Both are off until you turn them on.
 
 - **Dashboard password** (**Settings → Authentication & Security → Require a password**). People opening the dashboard in a browser sign in with it. It covers the dashboard and its whole API, including the live view, HLS, controls, history and Nanit sign-in. Only the page itself, its login endpoints and the `/health` and `/ready` checks stay open. Turning it on asks for the password; **Generate a strong password** makes one for you.
-- **Stream password** (**Settings → Streaming → Stream password → Require a password**). Programs that play the stream use it: Home Assistant, Frigate, VLC, viewer instances. Turning it on generates a key. RTSP players sign in as user `nanit` with the key as the password (`rtsp://nanit:KEY@host:8554/local/<baby_uid>`); RTMP players add `?key=KEY` to the address. The Streaming Links and the Home Assistant example on that page include it, masked on screen and complete when copied. **New key** replaces it. Turning it on or off, or making a new key, disconnects players already watching. The camera's own push to the bridge never needs the key, so changing it can't stop the stream.
+- **Stream password** (**Settings → Streaming → Stream password → Require a password**). Programs that play the stream use it: Home Assistant, Frigate, VLC, viewer instances. Turning it on generates a key. RTSP players sign in as user `nanit` with the key as the password (`rtsp://nanit:KEY@host:8554/local/<baby_uid>`); RTMP players add `?key=KEY` to the address. The Streaming Links on that page include it, and its Home Assistant box gives it as the Password, masked on screen and complete when copied. **New key** replaces it. Turning it on or off, or making a new key, disconnects players already watching. The camera's own push to the bridge never needs the key, so changing it can't stop the stream.
 
 The dashboard password protects the stream key too: without it, anyone who can open the dashboard can read the key.
 
@@ -153,11 +153,13 @@ docker exec -it nanit /app/bin/nanit --disable-sso
 
 Add the RTSP stream as a **Generic Camera**: in Home Assistant, **Settings → Devices & services → Add integration → Generic Camera**, one per camera. **Settings → Streaming** in the dashboard shows each camera's address under its Streaming Links, with a copy button.
 
-- **Stream source URL:** `rtsp://192.168.1.100:8554/local/YOUR_BABY_UID`, or with the stream password on, `rtsp://nanit:KEY@192.168.1.100:8554/local/YOUR_BABY_UID`
+- **Still image URL:** `http://192.168.1.100:8080/api/snapshot/YOUR_BABY_UID`. The bridge answers with a JPEG of the camera now, which is quicker and lighter than Home Assistant opening the stream for each still. Left empty, Home Assistant takes stills from the stream itself.
+- **Stream source URL:** `rtsp://192.168.1.100:8554/local/YOUR_BABY_UID`
 - **RTSP transport protocol:** TCP, the only one the bridge serves
-- **Still image URL:** `http://192.168.1.100:8080/api/snapshot/YOUR_BABY_UID`, plus `?key=KEY` with the stream password on. The bridge answers with a JPEG of the camera now, which is quicker and lighter than Home Assistant opening the stream for each still. Left empty, Home Assistant takes stills from the stream itself.
+- **Authentication:** basic
+- **Username** and **Password:** with the stream password on, `nanit` and the key; otherwise leave them empty. Home Assistant sends them with both addresses, so the key lives only here, and a new key means changing only the Password.
 
-The snapshot address opens with a dashboard session, or with the stream password's key (`?key=KEY`, or basic auth as user `nanit`). With a dashboard password or SSO on, turn the stream password on so Home Assistant can use the key; behind a sign-in proxy, let `/api/snapshot/` through. With neither password on, it's open, like RTSP.
+The snapshot address also opens with a dashboard session, or with `?key=KEY`. With a dashboard password or SSO on, turn the stream password on so Home Assistant can use the key; behind a sign-in proxy, let `/api/snapshot/` through. With neither password on, it's open, like RTSP.
 
 Home Assistant 2024.11 and later plays RTSP cameras over WebRTC with its built-in go2rtc, under a second behind. RTMP (`rtmp://192.168.1.100:1935/local/YOUR_BABY_UID`) still works, but goes through Home Assistant's slower HLS conversion. See also [docs/home-assistant.md](docs/home-assistant.md).
 

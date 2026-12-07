@@ -19,6 +19,7 @@ interface StreamingSettingsProps {
 
 export default function StreamingSettings({ babies }: StreamingSettingsProps) {
   const { streamingInfo } = useStreamingInfo();
+  const password = streamingInfo?.password;
   if (babies.length === 0) {
     return (
       <div className="rounded-md border border-dashed py-8 text-center text-muted-foreground">
@@ -70,22 +71,36 @@ export default function StreamingSettings({ babies }: StreamingSettingsProps) {
             integration) for each camera:
           </p>
           <ul className="list-disc space-y-0.5 pl-4">
-            <li><strong>Stream source URL:</strong> the camera&apos;s RTSP address, such as the first one&apos;s:</li>
-          </ul>
-          <HAExample config={api.getRTSPUrl(babies[0].uid, streamingInfo)} streamingInfo={streamingInfo} />
-          <ul className="list-disc space-y-0.5 pl-4">
-            <li><strong>RTSP transport protocol:</strong> TCP, the only one the bridge serves</li>
             <li><strong>Still image URL:</strong> the bridge&apos;s picture of the camera, quicker than Home Assistant taking one from the stream:</li>
           </ul>
-          <HAExample config={api.getSnapshotUrl(babies[0].uid, streamingInfo)} streamingInfo={streamingInfo} />
+          <HAExample config={api.getSnapshotUrl(babies[0].uid)} streamingInfo={streamingInfo} />
+          <ul className="list-disc space-y-0.5 pl-4">
+            <li><strong>Stream source URL:</strong> the camera&apos;s RTSP address:</li>
+          </ul>
+          <HAExample config={withoutCredentials(api.getRTSPUrl(babies[0].uid, streamingInfo))} streamingInfo={streamingInfo} />
+          <ul className="list-disc space-y-0.5 pl-4">
+            <li><strong>RTSP transport protocol:</strong> TCP, the only one the bridge serves</li>
+            <li><strong>Authentication:</strong> basic</li>
+            {password?.enabled && password.key ? (
+              <>
+                <li><strong>Username:</strong> <code>{password.user}</code></li>
+                <li><strong>Password:</strong> the stream key:</li>
+              </>
+            ) : (
+              <li><strong>Username and Password:</strong> leave empty while the stream password is off</li>
+            )}
+          </ul>
+          {password?.enabled && password.key && <HAExample config={password.key} streamingInfo={streamingInfo} />}
           <p className="text-xs">
-            Home Assistant must reach this address. With a dashboard password or SSO on, turn on the stream
-            password: its key opens the picture. Behind a sign-in proxy, let <code>/api/snapshot/</code> through.
+            Home Assistant sends the user name and password with both addresses, so the key stays in one place: a
+            new key means changing only the Password. Home Assistant must reach the still image address; with a
+            dashboard password or SSO on, turn on the stream password, whose key opens the picture, and behind a
+            sign-in proxy let <code>/api/snapshot/</code> through.
           </p>
           <p className="text-xs">
-            Each camera has its own addresses (see its Streaming Links for RTSP). The host comes from NANIT_RTMP_ADDR, and
-            RTSP listens on port 8554 unless NANIT_RTSP_ADDR says otherwise. A new stream key means editing both
-            addresses in the camera&apos;s options.
+            These are the first camera&apos;s addresses; each camera has its own (its Streaming Links include the
+            key, for players such as VLC). The RTSP host comes from NANIT_RTMP_ADDR, and RTSP listens on port 8554
+            unless NANIT_RTSP_ADDR says otherwise.
           </p>
         </AlertDescription>
       </Alert>
@@ -93,7 +108,11 @@ export default function StreamingSettings({ babies }: StreamingSettingsProps) {
   );
 }
 
-// The camera's address for Home Assistant, with the stream password's key
+// rtsp://user:key@host/... without the user and key, which Home Assistant
+// keeps in its own fields
+const withoutCredentials = (url: string) => url.replace(/^(\w+:\/\/)[^@/]*@/, '$1');
+
+// A value to paste into Home Assistant, with the stream password's key
 // masked unless it's shown; Copy gives the real one
 function HAExample({ config, streamingInfo }: { config: string; streamingInfo: StreamingInfoResponse | undefined }) {
   const showKey = useKeyRevealed();
@@ -116,8 +135,8 @@ function HAExample({ config, streamingInfo }: { config: string; streamingInfo: S
         size="icon-sm"
         variant={copied ? 'success' : 'outline'}
         onClick={copy}
-        title="Copy address"
-        aria-label="Copy address"
+        title="Copy"
+        aria-label="Copy"
         className="absolute right-2 top-2"
       >
         {copied ? <Check /> : <Copy />}
