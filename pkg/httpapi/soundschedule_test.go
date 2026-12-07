@@ -23,7 +23,7 @@ func TestSoundSchedulesAPI(t *testing.T) {
 
 	call := func(method, body string) (*httptest.ResponseRecorder, soundschedule.Schedules) {
 		w := httptest.NewRecorder()
-		mux.ServeHTTP(w, signedIn(t, app, httptest.NewRequest(method, "/api/sound/baby1/schedules", strings.NewReader(body))))
+		mux.ServeHTTP(w, signedIn(t, app, asJSON(httptest.NewRequest(method, "/api/sound/baby1/schedules", strings.NewReader(body)))))
 		var res soundschedule.Schedules
 		_ = json.Unmarshal(w.Body.Bytes(), &res)
 		return w, res

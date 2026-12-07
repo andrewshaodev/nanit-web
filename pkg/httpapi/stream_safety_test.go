@@ -21,7 +21,7 @@ func TestStreamRequestsNeedAKnownBaby(t *testing.T) {
 		for _, uid := range []string{"..", "../history", "unknown"} {
 			body := strings.NewReader(`{"baby_uid":"` + uid + `"}`)
 			w := httptest.NewRecorder()
-			mux.ServeHTTP(w, signedIn(t, app, httptest.NewRequest("POST", path, body)))
+			mux.ServeHTTP(w, signedIn(t, app, asJSON(httptest.NewRequest("POST", path, body))))
 			assert.Equal(t, http.StatusNotFound, w.Code, "%s %s", path, uid)
 		}
 	}

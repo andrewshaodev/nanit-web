@@ -57,8 +57,11 @@ func main() {
 		DataDirectories: dirs,
 		HTTPPort:        utils.EnvVarInt("NANIT_HTTP_PORT", 8080),
 		// The built dashboard. The image has it at /app/web, its working dir.
-		WebDir:  utils.EnvVarStr("NANIT_WEB_DIR", "web"),
-		Version: GitCommit,
+		WebDir: utils.EnvVarStr("NANIT_WEB_DIR", "web"),
+		// Addresses besides its own that may make requests that change
+		// something, for a reverse proxy that changes the host name
+		AllowedOrigins: utils.EnvVarList("NANIT_ALLOWED_ORIGINS"),
+		Version:        GitCommit,
 		EventPolling: app.EventPollingOpts{
 			// Event message polling disabled by default
 			Enabled: utils.EnvVarBool("NANIT_EVENTS_POLLING", false),

@@ -27,7 +27,7 @@ func TestSoundAPIRequiresAConnectedCamera(t *testing.T) {
 		{"GET", "/api/sound/baby1/play", "", http.StatusMethodNotAllowed},
 	} {
 		w := httptest.NewRecorder()
-		mux.ServeHTTP(w, signedIn(t, app, httptest.NewRequest(tc.method, tc.path, strings.NewReader(tc.body))))
+		mux.ServeHTTP(w, signedIn(t, app, asJSON(httptest.NewRequest(tc.method, tc.path, strings.NewReader(tc.body)))))
 		assert.Equal(t, tc.want, w.Code, "%s %s", tc.method, tc.path)
 		assert.Equal(t, "application/json", w.Header().Get("Content-Type"), "%s %s", tc.method, tc.path)
 	}

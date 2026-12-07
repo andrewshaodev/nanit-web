@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/joho/godotenv"
@@ -21,6 +22,18 @@ func EnvVarStr(varName string, defaultValue string) string {
 	}
 
 	return value
+}
+
+// EnvVarList - retrieves a comma separated environment variable as a list,
+// leaving out blank entries; nil when it is unset or empty
+func EnvVarList(varName string) []string {
+	var list []string
+	for _, item := range strings.Split(os.Getenv(varName), ",") {
+		if item = strings.TrimSpace(item); item != "" {
+			list = append(list, item)
+		}
+	}
+	return list
 }
 
 // EnvVarReqStr - retrieves value of string environment variable, fails if it is not present or empty

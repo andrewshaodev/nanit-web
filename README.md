@@ -62,6 +62,7 @@ Settings are environment variables, apart from the passwords and a viewer's stre
 | `NANIT_RTSP_ENABLED` | `true` | Serve each camera's stream over RTSP |
 | `NANIT_RTSP_ADDR` | `:8554` | Where the RTSP server listens. TCP only, so a container needs just this one port |
 | `NANIT_HTTP_PORT` | `8080` | Dashboard and API port |
+| `NANIT_ALLOWED_ORIGINS` | *(none)* | Comma separated addresses, like `https://nanit.example.com`, that may make changes through the API besides the address a request was sent to. Only needed behind a reverse proxy that changes the host name. See [Requests from other sites](#requests-from-other-sites) |
 | `NANIT_WEB_DIR` | `web` | The built dashboard, relative to the working directory (`/app/web` in the image) |
 | `NANIT_DATA_DIR` | `/data` | Where the session, history database and other files are kept |
 | `NANIT_SESSION_FILE` | `session.json` in the data dir | Saved Nanit session (contains tokens, so keep it private) |
@@ -112,6 +113,23 @@ To remove a forgotten dashboard password:
 ```bash
 docker exec -it nanit /app/bin/nanit --reset-password
 ```
+
+### Requests from other sites
+
+A web page you visit can make your browser send requests to anything it can reach, including this bridge on your network. So the API refuses a request that changes something (any `POST`, `PUT` or `DELETE`) unless:
+
+- it comes from the dashboard itself (its `Origin` is the address the request was sent to), or has no `Origin` at all, as with `curl` and Home Assistant, and
+- if it has a body, the body is sent as `Content-Type: application/json`.
+
+Anything else gets `403` (`cross_origin_request`) or `415` (`unsupported_media_type`) as JSON, and a warning in the log with the reason. Reading (`GET`) isn't affected. If you call the API from a script, send `-H 'Content-Type: application/json'` with a body.
+
+Behind a reverse proxy that changes the `Host` header (nginx's `proxy_pass` does by default), the dashboard's own requests look like they come from another site. Pass the original host on (`proxy_set_header Host $host;`, or `X-Forwarded-Host`, which is accepted too), or list the address you open the dashboard at:
+
+```bash
+NANIT_ALLOWED_ORIGINS=https://nanit.example.com
+```
+
+This stops other sites' pages, not other people on your network: without a dashboard password, anyone who can reach the port can still use the API.
 
 ### Sign in with SSO
 

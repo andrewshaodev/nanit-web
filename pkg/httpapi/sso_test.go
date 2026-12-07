@@ -60,10 +60,10 @@ func TestSSOSetUpFromSettings(t *testing.T) {
 		"callback_url":"https://monitor.example.com/api/webauth/oidc/callback"}`, body(res))
 
 	// A provider that isn't there is refused
-	res = serve(mux, httptest.NewRequest("PUT", "/api/settings/sso", bytes.NewBufferString(`{"issuer":"http://127.0.0.1:1","client_id":"nanit"}`)))
+	res = serve(mux, asJSON(httptest.NewRequest("PUT", "/api/settings/sso", bytes.NewBufferString(`{"issuer":"http://127.0.0.1:1","client_id":"nanit"}`))))
 	assert.Equal(t, http.StatusBadRequest, res.StatusCode)
 
-	res = serve(mux, httptest.NewRequest("PUT", "/api/settings/sso", bytes.NewBufferString(`{"issuer":"`+idp.URL+`","client_id":"nanit","client_secret":"s"}`)))
+	res = serve(mux, asJSON(httptest.NewRequest("PUT", "/api/settings/sso", bytes.NewBufferString(`{"issuer":"`+idp.URL+`","client_id":"nanit","client_secret":"s"}`))))
 	require.Equal(t, http.StatusOK, res.StatusCode)
 	assert.Contains(t, body(res), `"draft_secret_set":true`)
 	assert.Equal(t, http.StatusOK, serve(mux, httptest.NewRequest("GET", "/api/status", nil)).StatusCode, "still open: only a draft")

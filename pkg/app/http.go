@@ -56,6 +56,8 @@ func (app *App) apiServer(stopping <-chan struct{}) *httpapi.Server {
 		SessionFile: app.Opts.SessionFile,
 		WebDir:      app.Opts.WebDir,
 		Version:     app.Opts.Version,
+
+		AllowedOrigins: app.Opts.AllowedOrigins,
 	}
 	if app.Opts.RTMP != nil {
 		config.RTMPPublicAddr = app.Opts.RTMP.PublicAddr

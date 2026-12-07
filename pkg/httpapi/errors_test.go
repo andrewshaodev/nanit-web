@@ -58,7 +58,7 @@ func TestSignedOutGets401BeforeAnythingElse(t *testing.T) {
 func TestSessionCookieIsSecureOverHTTPS(t *testing.T) {
 	_, mux := newTestServer(t)
 	for _, https := range []bool{false, true} {
-		req := httptest.NewRequest("POST", "/api/webauth/login", strings.NewReader(`{"password":"correct horse battery staple"}`))
+		req := asJSON(httptest.NewRequest("POST", "/api/webauth/login", strings.NewReader(`{"password":"correct horse battery staple"}`)))
 		if https {
 			req.Header.Set("X-Forwarded-Proto", "https")
 		}

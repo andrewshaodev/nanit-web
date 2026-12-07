@@ -55,6 +55,10 @@ type Config struct {
 	WebDir string
 	// Version - the commit the bridge was built from; "" for local builds
 	Version string
+	// AllowedOrigins - addresses, besides the one a request was sent to,
+	// that may make requests that change something (scheme://host[:port]),
+	// for a reverse proxy that changes the host name
+	AllowedOrigins []string
 }
 
 // Server - the dashboard and API, and the parts of the bridge they use
@@ -189,7 +193,9 @@ func (s *Server) Handler() http.Handler {
 	// It takes every method: "GET /" would clash with "/api/" in the mux.
 	mux.HandleFunc("/", s.handleIndex)
 
-	return jsonErrors(mux)
+	// The guard is outermost, so it runs before the password check and the
+	// handlers, and the API's JSON error format covers its refusals
+	return jsonErrors(s.csrfGuard(mux))
 }
 
 // publicFiles - the files at the dashboard's root, besides index.html

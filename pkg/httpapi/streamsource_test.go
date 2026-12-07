@@ -28,7 +28,7 @@ func TestStreamSourceSet(t *testing.T) {
 
 	put := func(body string) *httptest.ResponseRecorder {
 		w := httptest.NewRecorder()
-		mux.ServeHTTP(w, signedIn(t, app, httptest.NewRequest("PUT", "/api/streaming/source", strings.NewReader(body))))
+		mux.ServeHTTP(w, signedIn(t, app, asJSON(httptest.NewRequest("PUT", "/api/streaming/source", strings.NewReader(body)))))
 		return w
 	}
 	w := put(`{"host":"rtsp://monitor.homelab.house:8554","port":0,"key":""}`)
